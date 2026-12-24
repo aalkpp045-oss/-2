@@ -1,0 +1,1835 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام إدارة التحقيقات المتقدم</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { background-color: #0f172a; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .sidebar-link { display: flex; items-center: center; gap: 0.75rem; padding: 0.625rem 1rem; border-radius: 0.5rem; color: #94a3b8; transition: all 0.2s; cursor: pointer; }
+    .sidebar-link:hover, .sidebar-link.active { background-color: #1e293b; color: #38bdf8; }
+    .card { background-color: #1e293b; border: 1px solid #334155; border-radius: 0.75rem; padding: 1.25rem; }
+    .form-input { background-color: #0f172a; border: 1px solid #334155; color: #f8fafc; border-radius: 0.375rem; padding: 0.5rem 0.75rem; width: 100%; outline: none; }
+    .form-input:focus { border-color: #38bdf8; }
+    .btn-primary { background-color: #0284c7; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; font-weight: 500; transition: background 0.2s; }
+    .btn-primary:hover { background-color: #0369a1; }
+    .btn-secondary { background-color: #334155; color: #f8fafc; padding: 0.5rem 1rem; border-radius: 0.375rem; font-weight: 500; }
+    .btn-secondary:hover { background-color: #475569; }
+    .btn-danger { background-color: #991b1b; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; }
+    .btn-danger:hover { background-color: #7f1d1d; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: right; padding: 0.75rem; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-size: 0.875rem; font-weight: 600; }
+    .badge { padding: 0.25rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 600; display: inline-block; }
+    .timeline-item { border-right: 2px solid #0284c7; padding-right: 1rem; position: relative; margin-bottom: 1rem; }
+    .timeline-item::before { content: ''; position: absolute; right: -5px; top: 0; width: 8px; height: 8px; border-radius: 50%; background-color: #0284c7; }
+
+    /* ===== تكبير الخط ===== */
+    html { font-size: 18px; }
+    html .text-xs { font-size: 0.875rem; line-height: 1.5rem; }
+    html .text-sm { font-size: 1rem; line-height: 1.65rem; }
+    html .text-\[10px\] { font-size: 0.75rem; }
+    html .text-\[11px\] { font-size: 0.8rem; }
+    th { font-size: 0.9rem; }
+    .badge { font-size: 0.8rem; }
+
+    /* ===== بطاقات اختيار القضية ===== */
+    .case-pick { display: block; width: 100%; text-align: right; cursor: pointer; }
+    .case-pick:hover, .case-pick:focus-visible { border-color: #38bdf8; }
+
+    /* ===== تقرير PDF (ورقة A4) ===== */
+    #print-report { display: none; }
+    @page { size: A4 portrait; margin: 15mm; }
+    @media print {
+      html { font-size: 16px; }
+      html, body { background: #fff !important; color: #000 !important; height: auto !important; overflow: visible !important; }
+      body.printing-report { display: block !important; }
+      body.printing-report > *:not(#print-report) { display: none !important; }
+      body.printing-report > #print-report { display: block !important; }
+      #print-report { direction: rtl; font-family: Tahoma, "Segoe UI", Arial, sans-serif; font-size: 12pt; line-height: 1.8; letter-spacing: normal; word-spacing: normal; }
+      #print-report * { color: #000; }
+      #print-report header { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px; }
+      #print-report h1 { font-size: 18pt; font-weight: bold; margin: 0; }
+      #print-report h2 { font-size: 13pt; font-weight: bold; margin: 16px 0 8px; padding: 3px 8px; background: #e5e7eb; border-right: 4px solid #000; break-after: avoid; }
+      #print-report table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+      #print-report th, #print-report td { border: 1px solid #555; padding: 5px 7px; text-align: right; vertical-align: top; overflow-wrap: anywhere; font-size: 11pt; }
+      #print-report th { background: #f3f4f6; font-weight: bold; }
+      #print-report thead { display: table-header-group; }
+      #print-report tr { break-inside: avoid; }
+      #print-report .text-block { white-space: pre-wrap; overflow-wrap: anywhere; text-align: right; }
+      #print-report .statement { border: 1px solid #555; margin-bottom: 8px; }
+      #print-report .statement-head { padding: 4px 8px; background: #f3f4f6; border-bottom: 1px solid #555; font-weight: bold; break-after: avoid; }
+      #print-report .statement .text-block { padding: 6px 8px; }
+      #print-report .signatures { display: flex; justify-content: space-between; margin-top: 40px; break-inside: avoid; }
+      #print-report .signatures div { width: 40%; text-align: center; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body class="h-screen flex overflow-hidden">
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="login-screen" class="fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-4">
+    <div class="card max-w-md w-full space-y-4">
+      <div class="text-center">
+        <i data-lucide="shield-check" class="w-12 h-12 text-blue-500 mx-auto mb-2"></i>
+        <h2 class="text-xl font-bold text-white">تسجيل الدخول للنظام</h2>
+        <p class="text-xs text-slate-400 mt-1">يرجى إدخال اسم المستخدم وكلمة السر للوصول</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs mb-1 text-slate-300">اسم المحقق / المستخدم</label>
+          <input type="text" id="login-username" class="form-input" required placeholder="أدخل اسم المستخدم">
+        </div>
+        <div>
+          <label class="block text-xs mb-1 text-slate-300">كلمة السر</label>
+          <input type="password" id="login-password" class="form-input" required placeholder="••••••••">
+        </div>
+        <p id="login-error" class="text-xs text-red-400 hidden">اسم المستخدم أو كلمة السر غير صحيحة!</p>
+        <button type="submit" class="btn-primary w-full">دخول</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- القائمة الجانبية Sidebar -->
+  <aside class="w-64 bg-slate-900 border-l border-slate-800 flex flex-col justify-between p-4 flex-shrink-0">
+    <div class="space-y-6">
+      <div class="flex items-center gap-3 px-2">
+        <i data-lucide="shield" class="w-8 h-8 text-blue-500"></i>
+        <div>
+          <h1 class="font-bold text-sm text-white">نظام التحقيقات</h1>
+          <p class="text-[10px] text-slate-400">الإصدار المتقدم v2.5</p>
+        </div>
+      </div>
+      <nav class="space-y-1 text-xs">
+        <div onclick="navigate('dashboard')" class="sidebar-link active" id="nav-dashboard"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> لوحة التحكم</div>
+        <div onclick="navigate('cases')" class="sidebar-link" id="nav-cases"><i data-lucide="briefcase" class="w-4 h-4"></i> القضايا</div>
+        <div onclick="navigate('evidence')" class="sidebar-link" id="nav-evidence"><i data-lucide="file-badge" class="w-4 h-4"></i> الأدلة والمرفقات</div>
+        <div onclick="navigate('statements')" class="sidebar-link" id="nav-statements"><i data-lucide="message-square" class="w-4 h-4"></i> الإفادات والشهود</div>
+        <div onclick="navigate('timeline')" class="sidebar-link" id="nav-timeline"><i data-lucide="clock" class="w-4 h-4"></i> الخط الزمني</div>
+        <div onclick="navigate('investigators')" class="sidebar-link" id="nav-investigators"><i data-lucide="users" class="w-4 h-4"></i> إدارة المحققين</div>
+        <div onclick="navigate('ai-analyzer')" class="sidebar-link" id="nav-ai-analyzer"><i data-lucide="brain" class="w-4 h-4"></i> المحلل الذكي AI</div>
+        <div onclick="navigate('logs')" class="sidebar-link" id="nav-logs"><i data-lucide="history" class="w-4 h-4"></i> سجل العمليات</div>
+      </nav>
+    </div>
+    <div class="border-t border-slate-800 pt-3">
+      <div class="flex items-center justify-between text-xs mb-2">
+        <span class="text-slate-400" id="current-user-name">المستخدم: -</span>
+        <span class="badge bg-blue-900 text-blue-300" id="current-user-role">-</span>
+      </div>
+      <button onclick="logout()" class="btn-secondary w-full text-xs flex items-center justify-center gap-2 text-red-400"><i data-lucide="log-out" class="w-3.5 h-3.5"></i> تسجيل الخروج</button>
+    </div>
+  </aside>
+
+  <!-- المحتوى الرئيسي Main Content -->
+  <main class="flex-1 min-w-0 overflow-y-auto p-6 bg-slate-950">
+
+    <!-- 1. لوحة التحكم Dashboard -->
+    <section id="sec-dashboard" class="space-y-6">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">لوحة التحكم العامة</h2>
+        <span class="text-xs text-slate-400" id="live-time"></span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="card">
+          <p class="text-xs text-slate-400 mb-1">إجمالي القضايا</p>
+          <h3 class="text-2xl font-bold text-blue-400" id="stat-cases-count">0</h3>
+        </div>
+        <div class="card">
+          <p class="text-xs text-slate-400 mb-1">الأدلة المسجلة</p>
+          <h3 class="text-2xl font-bold text-emerald-400" id="stat-evidence-count">0</h3>
+        </div>
+        <div class="card">
+          <p class="text-xs text-slate-400 mb-1">الإفادات الموثقة</p>
+          <h3 class="text-2xl font-bold text-purple-400" id="stat-statements-count">0</h3>
+        </div>
+        <div class="card">
+          <p class="text-xs text-slate-400 mb-1">قضايا قيد التحقيق</p>
+          <h3 class="text-2xl font-bold text-yellow-400" id="stat-active-cases">0</h3>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="card">
+          <h3 class="font-bold text-sm mb-4 text-slate-200">أحدث القضايا المضافة</h3>
+          <div class="space-y-3" id="dash-recent-cases"></div>
+        </div>
+        <div class="card">
+          <h3 class="font-bold text-sm mb-4 text-slate-200">أحدث الأنشطة</h3>
+          <div class="space-y-2 text-xs" id="dash-recent-logs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. القضايا Cases -->
+    <section id="sec-cases" class="space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">إدارة القضايا</h2>
+        <button onclick="showForm('case')" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> إضافة قضية جديدة</button>
+      </div>
+
+      <!-- نموذج إضافة قضية -->
+      <div id="case-form-card" class="card hidden">
+        <h3 class="font-bold text-sm mb-3 text-blue-400">تسجيل قضية جديدة</h3>
+        <form onsubmit="submitCase(event)" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">رقم القضية</label>
+            <input type="text" id="cf-number" class="form-input" required placeholder="مثال: C-2026-01">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم / عنوان القضية</label>
+            <input type="text" id="cf-name" class="form-input" required placeholder="عنوان مختصر للحادثة">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">نوع القضية</label>
+            <select id="cf-type" class="form-input">
+              <option value="جنائية">جنائية</option>
+              <option value="مالية">مالية</option>
+              <option value="إلكترونية">إلكترونية</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">تاريخ التسجيل</label>
+            <input type="date" id="cf-date" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">المحقق المسؤول</label>
+            <select id="cf-investigator" class="form-input" required></select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الأولوية</label>
+            <select id="cf-priority" class="form-input">
+              <option value="عالية">عالية</option>
+              <option value="متوسطة" selected>متوسطة</option>
+              <option value="منخفضة">منخفضة</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">وصف القضية والملابسات المبدئية</label>
+            <textarea id="cf-desc" class="form-input" rows="3" placeholder="تفاصيل ملخص القضية..."></textarea>
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button type="submit" class="btn-primary text-xs">حفظ القضية</button>
+            <button type="button" onclick="hideForm('case')" class="btn-secondary text-xs">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- جدول القضايا -->
+      <div class="card overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم القضية</th>
+              <th>اسم القضية</th>
+              <th>النوع</th>
+              <th>التاريخ</th>
+              <th>المحقق المسؤول</th>
+              <th>الحالة</th>
+              <th>الأولوية</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="cases-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. تفاصيل القضية Case Detail -->
+    <section id="sec-case-detail" class="space-y-6 hidden">
+      <div class="flex justify-between items-center">
+        <button onclick="navigate('cases')" class="btn-secondary text-xs flex items-center gap-1"><i data-lucide="arrow-right" class="w-4 h-4"></i> العودة للقضايا</button>
+        <button onclick="exportCasePDF()" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="download" class="w-4 h-4"></i> تصدير تقرير PDF</button>
+      </div>
+
+      <div id="pdf-container" class="space-y-6">
+        <div id="case-detail-content" class="card"></div>
+      </div>
+
+      <div class="card space-y-3">
+        <h3 class="font-bold text-sm text-slate-200">الملاحظات الداخلية للمحققين</h3>
+        <form onsubmit="submitNote(event)" class="flex gap-2">
+          <input type="text" id="note-input" class="form-input text-xs" placeholder="أضف ملاحظة سريعة..." required>
+          <button type="submit" class="btn-primary text-xs flex-shrink-0">إضافة</button>
+        </form>
+        <div id="case-notes-list" class="space-y-2 mt-3"></div>
+      </div>
+    </section>
+
+    <!-- 4. الأدلة والمرفقات Evidence -->
+    <section id="sec-evidence" class="space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">إدارة الأدلة والمرفقات</h2>
+        <button onclick="showForm('evidence')" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> إضافة دليل جديد</button>
+      </div>
+
+      <div id="evidence-form-card" class="card hidden">
+        <h3 class="font-bold text-sm mb-3 text-emerald-400">تحريز دليل جديد</h3>
+        <form onsubmit="submitEvidence(event)" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">رقم الدليل/الحرز</label>
+            <input type="text" id="ef-number" class="form-input" required placeholder="مثال: EV-01">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">نوع الدليل</label>
+            <select id="ef-type" class="form-input">
+              <option value="مادي">مادي</option>
+              <option value="رقمي">رقمي / إلكتروني</option>
+              <option value="مستند">مستند / وثيقة</option>
+              <option value="صور / فيديو">صور / فيديو</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">القضية المرتبطة</label>
+            <select id="ef-case" class="form-input" required></select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">تاريخ الضبط</label>
+            <input type="date" id="ef-date" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم الحارز/المستلم</label>
+            <input type="text" id="ef-receiver" class="form-input" required placeholder="اسم المحقق أو ضابط الضبط">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">مكان الحفظ</label>
+            <input type="text" id="ef-location" class="form-input" placeholder="مثال: الخزينة رقم 3">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">وصف الدليل</label>
+            <textarea id="ef-desc" class="form-input" rows="2" required placeholder="وصف دقيق للحرز..."></textarea>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">إرفاق ملف/صورة (اختياري)</label>
+            <input type="file" id="ef-file" onchange="handleFileSelect(event)" class="form-input text-xs">
+            <p id="ef-file-preview" class="text-[10px] text-blue-400 mt-1"></p>
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button type="submit" class="btn-primary text-xs">حفظ الدليل</button>
+            <button type="button" onclick="hideForm('evidence')" class="btn-secondary text-xs">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="evidence-picker"></div>
+
+      <div id="evidence-view" class="card overflow-x-auto hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الدليل</th>
+              <th>النوع</th>
+              <th>الوصف</th>
+              <th>تاريخ الضبط</th>
+              <th>القضية</th>
+              <th>المرفق</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="evidence-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. الإفادات Statements -->
+    <section id="sec-statements" class="space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">إدارة الإفادات والشهود</h2>
+        <button onclick="showForm('statement')" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> إضافة إفادة</button>
+      </div>
+
+      <div id="statement-form-card" class="card hidden">
+        <h3 class="font-bold text-sm mb-3 text-purple-400">توثيق إفادة / أقوال</h3>
+        <form onsubmit="submitStatement(event)" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم الشخص / الشاهد / المشتبه به</label>
+            <input type="text" id="sf-person" class="form-input" required placeholder="الاسم الكامل">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">التاريخ والوقت</label>
+            <input type="datetime-local" id="sf-date" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">القضية المرتبطة</label>
+            <select id="sf-case" class="form-input" required></select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">مكان أخذ الإفادة</label>
+            <input type="text" id="sf-location" class="form-input" placeholder="غرفة التحقيق 1">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">نص الإفادة الكامل</label>
+            <textarea id="sf-text" class="form-input" rows="4" required placeholder="تدوين نص الاقوال بدقة..."></textarea>
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button type="submit" class="btn-primary text-xs">حفظ الإفادة</button>
+            <button type="button" onclick="hideForm('statement')" class="btn-secondary text-xs">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="statements-picker"></div>
+
+      <div id="statements-view" class="card overflow-x-auto hidden">
+        <table>
+          <thead>
+            <tr>
+              <th>صاحب الإفادة</th>
+              <th>التاريخ والوقت</th>
+              <th>المكان</th>
+              <th>القضية</th>
+              <th>ملخص النص</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="statements-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. الخط الزمني Timeline -->
+    <section id="sec-timeline" class="space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">الخط الزمني للأحداث</h2>
+        <button onclick="showForm('event')" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> إضافة حدث خط زمني</button>
+      </div>
+
+      <div id="event-form-card" class="card hidden">
+        <h3 class="font-bold text-sm mb-3 text-yellow-400">إضافة حدث للخط الزمني</h3>
+        <form onsubmit="submitEvent(event)" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">عنوان الحدث</label>
+            <input type="text" id="evf-title" class="form-input" required placeholder="مثال: مشاهدة سيارة مشبوهة">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">التاريخ والوقت</label>
+            <input type="datetime-local" id="evf-date" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">القضية المرتبطة</label>
+            <select id="evf-case" class="form-input" required></select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الأشخاص المعنيين</label>
+            <input type="text" id="evf-persons" class="form-input" placeholder="أسماء الأشخاص المرتبطين بالحدث">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">تفاصيل الحدث</label>
+            <textarea id="evf-desc" class="form-input" rows="2" required></textarea>
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button type="submit" class="btn-primary text-xs">حفظ الحدث</button>
+            <button type="button" onclick="hideForm('event')" class="btn-secondary text-xs">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="timeline-picker"></div>
+
+      <div id="timeline-view" class="card hidden">
+        <div id="timeline-container" class="pr-2"></div>
+      </div>
+    </section>
+
+    <!-- 7. إدارة المحققين Investigators (الخانة الجديدة) -->
+    <section id="sec-investigators" class="space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">إدارة المحققين والمستخدمين</h2>
+        <button onclick="showForm('investigator')" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="user-plus" class="w-4 h-4"></i> إضافة محقق جديد</button>
+      </div>
+
+      <!-- نموذج إضافة محقق -->
+      <div id="investigator-form-card" class="card hidden">
+        <h3 class="font-bold text-sm mb-3 text-blue-400">تسجيل محقق / مستخدم جديد</h3>
+        <form onsubmit="submitInvestigator(event)" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم المحقق (اسم الدخول)</label>
+            <input type="text" id="invf-name" class="form-input" required placeholder="مثال: د. أحمد علي">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">كلمة السر</label>
+            <input type="password" id="invf-password" class="form-input" required placeholder="••••••••">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الرتبة / التخصص</label>
+            <input type="text" id="invf-rank" class="form-input" placeholder="مثال: محقق رئيسي / جرائم رقمية">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الصلاحية</label>
+            <select id="invf-role" class="form-input">
+              <option value="investigator">محقق عادي</option>
+              <option value="admin">مدير نظام (Admin)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2 flex gap-2">
+            <button type="submit" class="btn-primary text-xs">حفظ المحقق</button>
+            <button type="button" onclick="hideForm('investigator')" class="btn-secondary text-xs">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- جدول المحققين -->
+      <div class="card overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>اسم المحقق</th>
+              <th>الرتبة / التخصص</th>
+              <th>الصلاحية</th>
+              <th>عدد القضايا المسندة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="investigators-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. المحلل الذكي AI Analyzer -->
+    <section id="sec-ai-analyzer" class="space-y-4 hidden">
+      <h2 class="text-xl font-bold text-white flex items-center gap-2"><i data-lucide="sparkles" class="text-blue-400"></i> المحلل الجنائي الذكي AI</h2>
+      
+      <div class="card space-y-4">
+        <div class="grid md:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اختر القضية للتحليل</label>
+            <select id="ai-case-select" class="form-input text-xs"></select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">مفتاح Gemini API (اختياري للتحليل العميق عبر السحابة)</label>
+            <input type="password" id="ai-api-key" class="form-input text-xs" placeholder="AIzaSy...">
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="runAIAnalysis('local')" class="btn-primary text-xs flex items-center gap-1"><i data-lucide="cpu" class="w-4 h-4"></i> تحليل محلي سريع</button>
+          <button onclick="runAIAnalysis('gemini')" class="btn-secondary text-xs flex items-center gap-1 text-blue-400"><i data-lucide="zap" class="w-4 h-4"></i> تحليل عميق عبر Gemini API</button>
+        </div>
+      </div>
+
+      <div id="ai-output-container" class="space-y-4 hidden">
+        <div class="card border-blue-500/30">
+          <h3 class="font-bold text-sm text-blue-400 mb-2">1- الأسئلة الاستجوابية المقترحة للتحقيق</h3>
+          <div id="ai-questions" class="text-xs text-slate-300 space-y-1"></div>
+        </div>
+        <div class="card border-yellow-500/30">
+          <h3 class="font-bold text-sm text-yellow-400 mb-2">2- التناقضات ونقاط الشبهة المرصودة</h3>
+          <div id="ai-discrepancies" class="text-xs text-slate-300 space-y-1"></div>
+        </div>
+        <div class="card border-emerald-500/30">
+          <h3 class="font-bold text-sm text-emerald-400 mb-2">3- الفرضيات التحقيقية المقترحة</h3>
+          <div id="ai-hypotheses" class="text-xs text-slate-300 space-y-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. سجل العمليات Logs -->
+    <section id="sec-logs" class="space-y-4 hidden">
+      <div class="flex justify-between items-center">
+        <h2 class="text-xl font-bold text-white">سجل العمليات والنشاطات</h2>
+        <button onclick="clearLogs()" class="btn-danger text-xs flex items-center gap-1"><i data-lucide="trash-2" class="w-4 h-4"></i> مسح السجل</button>
+      </div>
+      <div class="card overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>التاريخ والوقت</th>
+              <th>المستخدم</th>
+              <th>العملية</th>
+              <th>الوحدة</th>
+              <th>التفاصيل</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- نافذة التعديل الموحدة Edit Modal -->
+  <div id="editModal" class="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4 hidden">
+    <div class="card max-w-lg w-full">
+      <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
+        <h3 id="editModalTitle" class="font-bold text-white">تعديل البيانات</h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="editModalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    // --- قواعد البيانات الافتراضية والبيانات المبدئية ---
+    const defaultInvestigators = [
+      { id: 'inv_1', name: 'المحقق الرئيسي', password: '123', rank: 'رئيس فريق التحقيق', role: 'admin' },
+      { id: 'inv_2', name: 'م. أحمد خالد', password: '123', rank: 'محقق جنايات', role: 'investigator' }
+    ];
+
+    const defaultCases = [
+      { id: 'c_1', case_number: 'C-2026-101', case_name: 'قضية اختلاس شركة الأمل', case_type: 'مالية', case_date: '2026-01-10', investigator: 'المحقق الرئيسي', case_status: 'قيد التحقيق', priority: 'عالية', description: 'اختلاس مالي من الحسابات التجارية للشركة بواسطة وصولات مزورة.' },
+      { id: 'c_2', case_number: 'C-2026-102', case_name: 'سرقة متجر الأجهزة الإلكترونية', case_type: 'جنائية', case_date: '2026-02-01', investigator: 'م. أحمد خالد', case_status: 'مفتوحة', priority: 'متوسطة', description: 'اقتحام ليلي وسرقة شاشات وأجهزة حاسوب من المستودع الرئيسي.' }
+    ];
+
+    const defaultEvidence = [
+      { id: 'e_1', evidence_number: 'EV-1001', evidence_type: 'مستند', evidence_case: 'C-2026-101', date: '2026-01-11', receiver: 'المحقق الرئيسي', location: 'الخزينة A1', description: 'كشف حساب بنكي مزور يوضح التحويلات المشبوهة.', file_data: null }
+    ];
+
+    const defaultStatements = [
+      { id: 's_1', person: 'سعيد محمود (محاسب)', date: '2026-01-12T10:30', statement_case: 'C-2026-101', location: 'غرفة التحقيق 2', text: 'أفاد المحاسب بأنه لاحظ وجود تلاعب في الفواتير منذ شهرين وأبلغ الإدارة.' }
+    ];
+
+    const defaultEvents = [
+      { id: 'ev_1', title: 'اكتشاف العجز المالي', date: '2026-01-09T18:00', event_case: 'C-2026-101', persons: 'سعيد محمود', description: 'تمت مطابقة الحسابات السنوية واكتشاف الفارق المالي.' }
+    ];
+
+    // --- تحميل البيانات أو إنشاؤها في LocalStorage ---
+    let investigators = loadData('investigators', defaultInvestigators);
+    let cases = loadData('cases', defaultCases);
+    let evidenceList = loadData('evidence', defaultEvidence);
+    let statementsList = loadData('statements', defaultStatements);
+    let eventsList = loadData('events', defaultEvents);
+    let notesList = loadData('notes', []);
+    let logsList = loadData('logs', []);
+
+    let currentUser = null;
+    let tempFileData = null;
+
+    function loadData(key, fallback) {
+      const data = localStorage.getItem('inv_sys_' + key);
+      return data ? JSON.parse(data) : fallback;
+    }
+
+    function saveData(key, val) {
+      localStorage.setItem('inv_sys_' + key, JSON.stringify(val));
+    }
+
+    function logAction(action, module, details) {
+      const log = {
+        date: new Date().toLocaleString('ar-EG'),
+        user: currentUser ? currentUser.name : 'النظام',
+        action,
+        module,
+        details
+      };
+      logsList.unshift(log);
+      saveData('logs', logsList);
+    }
+
+    // --- إدارة الجلسة وتسجيل الدخول ---
+    function checkSession() {
+      const savedUser = sessionStorage.getItem('inv_sys_logged_user');
+      if (savedUser) {
+        currentUser = JSON.parse(savedUser);
+        document.getElementById('login-screen').classList.add('hidden');
+        initApp();
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+      }
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const userVal = document.getElementById('login-username').value.trim();
+      const passVal = document.getElementById('login-password').value.trim();
+
+      const found = investigators.find(u => u.name === userVal && u.password === passVal);
+      if (found) {
+        currentUser = found;
+        sessionStorage.setItem('inv_sys_logged_user', JSON.stringify(currentUser));
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('login-error').classList.add('hidden');
+        logAction('دخول', 'النظام', 'تسجيل دخول ناجح للنظام');
+        initApp();
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+      }
+    }
+
+    function logout() {
+      logAction('خروج', 'النظام', 'تسجيل خروج من النظام');
+      sessionStorage.removeItem('inv_sys_logged_user');
+      currentUser = null;
+      location.reload();
+    }
+
+    function initApp() {
+      document.getElementById('current-user-name').textContent = `المستخدم: ${currentUser.name}`;
+      document.getElementById('current-user-role').textContent = currentUser.role === 'admin' ? 'مدير نظام' : 'محقق';
+      
+      populateInvestigatorSelects();
+      populateCaseSelects();
+      renderAll();
+      renderIcons();
+
+      setInterval(() => {
+        document.getElementById('live-time').textContent = new Date().toLocaleString('ar-EG');
+      }, 1000);
+    }
+
+    function renderIcons() {
+      setTimeout(() => lucide.createIcons(), 50);
+    }
+
+    // --- التنقل بين الواجهات ---
+    function navigate(sec) {
+      const sections = ['dashboard', 'cases', 'case-detail', 'evidence', 'statements', 'timeline', 'investigators', 'ai-analyzer', 'logs'];
+      sections.forEach(s => {
+        const el = document.getElementById(`sec-${s}`);
+        if (el) el.classList.add('hidden');
+        const navEl = document.getElementById(`nav-${s}`);
+        if (navEl) navEl.classList.remove('active');
+      });
+
+      document.getElementById(`sec-${sec}`).classList.remove('hidden');
+      const activeNav = document.getElementById(`nav-${sec}`);
+      if (activeNav) activeNav.classList.add('active');
+
+      if (groupConfig[sec]) selectCase(sec, null);
+      if (sec === 'ai-analyzer') populateAICaseSelect();
+      if (sec === 'investigators') renderInvestigators();
+      if (sec === 'logs') renderLogs();
+    }
+
+    function showForm(type) {
+      document.getElementById(`${type}-form-card`).classList.remove('hidden');
+      const section = Object.keys(groupConfig).find(k => groupConfig[k].form === type);
+      if (section) {
+        const c = cases.find(x => x.id === selectedCase[section]);
+        if (c) document.getElementById(groupConfig[section].select).value = c.case_number;
+      }
+    }
+
+    function hideForm(type) {
+      document.getElementById(`${type}-form-card`).classList.add('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').classList.add('hidden');
+    }
+
+    // --- تصفية البيانات حسب صلاحيات المستخدم ---
+    function getFilteredCases() {
+      if (!currentUser || currentUser.role === 'admin') return cases;
+      return cases.filter(c => c.investigator === currentUser.name);
+    }
+
+    function getFilteredEvidence() {
+      if (!currentUser || currentUser.role === 'admin') return evidenceList;
+      const allowedCaseNumbers = getFilteredCases().map(c => c.case_number);
+      return evidenceList.filter(e => allowedCaseNumbers.includes(e.evidence_case));
+    }
+
+    function getFilteredStatements() {
+      if (!currentUser || currentUser.role === 'admin') return statementsList;
+      const allowedCaseNumbers = getFilteredCases().map(c => c.case_number);
+      return statementsList.filter(s => allowedCaseNumbers.includes(s.statement_case));
+    }
+
+    function getFilteredEvents() {
+      if (!currentUser || currentUser.role === 'admin') return eventsList;
+      const allowedCaseNumbers = getFilteredCases().map(c => c.case_number);
+      return eventsList.filter(ev => allowedCaseNumbers.includes(ev.event_case));
+    }
+
+    function populateInvestigatorSelects() {
+      const cfSelect = document.getElementById('cf-investigator');
+      if (cfSelect) {
+        cfSelect.innerHTML = investigators.map(inv => `<option value="${inv.name}">${inv.name}</option>`).join('');
+      }
+    }
+
+    function populateCaseSelects() {
+      const allowedCases = getFilteredCases();
+      const options = allowedCases.map(c => `<option value="${c.case_number}">${c.case_name} (${c.case_number})</option>`).join('');
+      
+      ['ef-case', 'sf-case', 'evf-case'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = options || '<option value="">لا توجد قضايا متاحة</option>';
+      });
+    }
+
+    // --- عرض السجلات حسب القضية ---
+    const NO_CASE = '__none__';
+    let selectedCase = { evidence: null, statements: null, timeline: null };
+
+    const groupConfig = {
+      evidence:   { list: () => getFilteredEvidence(),   field: 'evidence_case',  unit: 'دليل',  select: 'ef-case',  form: 'evidence' },
+      statements: { list: () => getFilteredStatements(), field: 'statement_case', unit: 'إفادة', select: 'sf-case',  form: 'statement' },
+      timeline:   { list: () => getFilteredEvents(),     field: 'event_case',     unit: 'حدث',   select: 'evf-case', form: 'event' }
+    };
+
+    function esc(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function itemsOfSelectedCase(section) {
+      const cfg = groupConfig[section];
+      const key = selectedCase[section];
+      const items = cfg.list();
+      if (key === NO_CASE) {
+        const known = cases.map(c => c.case_number);
+        return items.filter(x => !known.includes(x[cfg.field]));
+      }
+      const c = cases.find(x => x.id === key);
+      return c ? items.filter(x => x[cfg.field] === c.case_number) : [];
+    }
+
+    // تعرض قائمة القضايا أو سجلات القضية المختارة، وترجع true إذا كانت هناك قضية مختارة
+    function renderCasePicker(section) {
+      const cfg = groupConfig[section];
+      const picker = document.getElementById(`${section}-picker`);
+      const view = document.getElementById(`${section}-view`);
+      const visibleCases = getFilteredCases();
+      let key = selectedCase[section];
+
+      if (key && key !== NO_CASE && !visibleCases.some(c => c.id === key)) key = selectedCase[section] = null;
+
+      if (key) {
+        const c = cases.find(x => x.id === key);
+        picker.innerHTML = `
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="selectCase('${section}', null)" class="btn-secondary text-xs">رجوع لقائمة القضايا</button>
+            <span class="font-bold text-white">${c ? `${esc(c.case_name)} <bdi class="text-blue-400">#${esc(c.case_number)}</bdi>` : 'سجلات غير مرتبطة بقضية'}</span>
+          </div>`;
+        view.classList.remove('hidden');
+        return true;
+      }
+
+      view.classList.add('hidden');
+      const items = cfg.list();
+      const cards = visibleCases.map(c => `
+        <button onclick="selectCase('${section}', '${c.id}')" class="card case-pick">
+          <bdi class="block text-blue-400 font-bold">#${esc(c.case_number)}</bdi>
+          <span class="block font-bold text-white">${esc(c.case_name)}</span>
+          <span class="block text-xs text-slate-400 mt-1">العدد: ${items.filter(x => x[cfg.field] === c.case_number).length} ${cfg.unit}</span>
+        </button>`);
+
+      const known = cases.map(c => c.case_number);
+      const orphans = items.filter(x => !known.includes(x[cfg.field])).length;
+      if (orphans) cards.push(`
+        <button onclick="selectCase('${section}', NO_CASE)" class="card case-pick">
+          <span class="block font-bold text-yellow-400">سجلات غير مرتبطة بقضية</span>
+          <span class="block text-xs text-slate-400 mt-1">العدد: ${orphans}</span>
+        </button>`);
+
+      picker.innerHTML = cards.length
+        ? `<p class="text-sm text-slate-400 mb-3">اختر القضية:</p><div class="grid md:grid-cols-2 gap-3">${cards.join('')}</div>`
+        : '<p class="text-sm text-slate-500">لا توجد قضايا متاحة.</p>';
+      return false;
+    }
+
+    function selectCase(section, key) {
+      selectedCase[section] = key;
+      hideForm(groupConfig[section].form);
+      ({ evidence: renderEvidence, statements: renderStatements, timeline: renderTimeline })[section]();
+    }
+
+    // --- لوحة التحكم ---
+    function renderDashboard() {
+      const visibleCases = getFilteredCases();
+      document.getElementById('stat-cases-count').textContent = visibleCases.length;
+      document.getElementById('stat-evidence-count').textContent = getFilteredEvidence().length;
+      document.getElementById('stat-statements-count').textContent = getFilteredStatements().length;
+      document.getElementById('stat-active-cases').textContent = visibleCases.filter(c => c.case_status === 'قيد التحقيق').length;
+
+      const recentCasesDiv = document.getElementById('dash-recent-cases');
+      recentCasesDiv.innerHTML = visibleCases.slice(0, 3).map(c => `
+        <div class="p-3 bg-slate-800/60 rounded border border-slate-700/50 flex justify-between items-center text-xs">
+          <div>
+            <h4 class="font-bold text-white">${c.case_name}</h4>
+            <p class="text-slate-400 text-[11px]">#${c.case_number} | ${c.investigator}</p>
+          </div>
+          <span class="badge ${c.case_status==='مكتملة'?'bg-green-900 text-green-300':c.case_status==='قيد التحقيق'?'bg-yellow-900 text-yellow-300':'bg-blue-900 text-blue-300'}">${c.case_status}</span>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-500">لا توجد قضايا مسجلة.</p>';
+
+      const recentLogsDiv = document.getElementById('dash-recent-logs');
+      recentLogsDiv.innerHTML = logsList.slice(0, 4).map(l => `
+        <div class="flex justify-between text-slate-300 border-b border-slate-800/50 pb-1">
+          <span>${l.user}: ${l.details}</span>
+          <span class="text-slate-500 text-[10px]">${l.date}</span>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-500">لا توجد نشاطات مسجلة.</p>';
+    }
+
+    // --- إدارة المحققين (الوحدة الجديدة) ---
+    function renderInvestigators() {
+      const tbody = document.getElementById('investigators-tbody');
+      tbody.innerHTML = investigators.map(inv => {
+        const assignedCasesCount = cases.filter(c => c.investigator === inv.name).length;
+        return `
+          <tr>
+            <td class="font-bold text-white">${inv.name}</td>
+            <td class="text-slate-300">${inv.rank || 'محقق'}</td>
+            <td><span class="badge ${inv.role==='admin'?'bg-purple-900 text-purple-300':'bg-blue-900 text-blue-300'}">${inv.role==='admin'?'مدير نظام':'محقق'}</span></td>
+            <td class="text-blue-400 font-bold">${assignedCasesCount} قضية</td>
+            <td class="flex gap-1">
+              <button class="btn-secondary text-xs text-yellow-400" onclick="openEditInvestigatorModal('${inv.id}')"><i data-lucide="edit" class="w-3.5 h-3.5"></i></button>
+              ${inv.id !== 'inv_1' ? `<button class="btn-danger text-xs" onclick="deleteInvestigator('${inv.id}')"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      renderIcons();
+    }
+
+    function submitInvestigator(e) {
+      e.preventDefault();
+      if (currentUser.role !== 'admin') {
+        alert('صلاحية إضافة محقق مقتصرة على مدير النظام فقط.');
+        return;
+      }
+      const newInv = {
+        id: 'inv_' + Date.now(),
+        name: document.getElementById('invf-name').value.trim(),
+        password: document.getElementById('invf-password').value.trim(),
+        rank: document.getElementById('invf-rank').value.trim(),
+        role: document.getElementById('invf-role').value
+      };
+
+      if (investigators.some(i => i.name === newInv.name)) {
+        alert('اسم المحقق/المستخدم موجود بالفعل!');
+        return;
+      }
+
+      investigators.push(newInv);
+      saveData('investigators', investigators);
+      logAction('إضافة', 'المحققين', `إضافة محقق جديد (${newInv.name})`);
+      hideForm('investigator');
+      e.target.reset();
+      populateInvestigatorSelects();
+      renderInvestigators();
+    }
+
+    function openEditInvestigatorModal(id) {
+      if (currentUser.role !== 'admin' && currentUser.id !== id) {
+        alert('يمكن لمدير النظام فقط تعديل حسابات المحققين.');
+        return;
+      }
+
+      const inv = investigators.find(item => item.id === id);
+      if (!inv) return;
+
+      const body = document.getElementById('editModalBody');
+      body.innerHTML = `
+        <form onsubmit="saveEditedInvestigator(event, '${inv.id}')" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم المحقق</label>
+            <input type="text" id="einv-name" value="${inv.name}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">كلمة السر جديدة</label>
+            <input type="text" id="einv-password" value="${inv.password}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الرتبة / التخصص</label>
+            <input type="text" id="einv-rank" value="${inv.rank || ''}" class="form-input">
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الصلاحية</label>
+            <select id="einv-role" class="form-input" ${inv.id === 'inv_1' ? 'disabled' : ''}>
+              <option value="investigator" ${inv.role==='investigator'?'selected':''}>محقق عادي</option>
+              <option value="admin" ${inv.role==='admin'?'selected':''}>مدير نظام (Admin)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2 flex gap-2 mt-2">
+            <button type="submit" class="btn-primary">حفظ التغييرات</button>
+            <button type="button" onclick="closeEditModal()" class="btn-secondary">إلغاء</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('editModalTitle').textContent = 'تعديل بيانات المحقق';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEditedInvestigator(e, id) {
+      e.preventDefault();
+      const index = investigators.findIndex(inv => inv.id === id);
+      if (index !== -1) {
+        const oldName = investigators[index].name;
+        const newName = document.getElementById('einv-name').value.trim();
+
+        // تحديث اسم المحقق في جميع القضايا إذا تغير اسمه
+        if (oldName !== newName) {
+          cases.forEach(c => {
+            if (c.investigator === oldName) c.investigator = newName;
+          });
+          saveData('cases', cases);
+        }
+
+        investigators[index] = {
+          ...investigators[index],
+          name: newName,
+          password: document.getElementById('einv-password').value.trim(),
+          rank: document.getElementById('einv-rank').value.trim(),
+          role: document.getElementById('einv-role') ? document.getElementById('einv-role').value : investigators[index].role
+        };
+
+        saveData('investigators', investigators);
+        logAction('تعديل', 'المحققين', `تعديل بيانات المحقق (${investigators[index].name})`);
+        closeEditModal();
+        populateInvestigatorSelects();
+        renderInvestigators();
+        renderCases();
+      }
+    }
+
+    function deleteInvestigator(id) {
+      if (currentUser.role !== 'admin') {
+        alert('حذف المحققين متاح لمدير النظام فقط.');
+        return;
+      }
+      if (!confirm('هل أنت تأكد من حذف هذا المحقق؟')) return;
+      const inv = investigators.find(item => item.id === id);
+      investigators = investigators.filter(item => item.id !== id);
+      saveData('investigators', investigators);
+      logAction('حذف', 'المحققين', `حذف المحقق (${inv ? inv.name : id})`);
+      populateInvestigatorSelects();
+      renderInvestigators();
+    }
+
+    // --- إدارة القضايا ---
+    function renderCases() {
+      const visibleCases = getFilteredCases();
+      const tbody = document.getElementById('cases-tbody');
+      tbody.innerHTML = visibleCases.map(c => `
+        <tr>
+          <td class="font-bold text-blue-400">#${c.case_number}</td>
+          <td><a href="#" onclick="showCaseDetail('${c.id}')" class="hover:underline font-medium text-white">${c.case_name}</a></td>
+          <td>${c.case_type}</td>
+          <td>${c.case_date}</td>
+          <td>${c.investigator}</td>
+          <td><span class="badge ${c.case_status==='مكتملة'?'bg-green-900 text-green-300':c.case_status==='قيد التحقيق'?'bg-yellow-900 text-yellow-300':'bg-blue-900 text-blue-300'}">${c.case_status}</span></td>
+          <td><span class="badge ${c.priority==='عالية'?'bg-red-900 text-red-300':'bg-gray-700 text-gray-300'}">${c.priority}</span></td>
+          <td class="flex gap-1">
+            <button class="btn-secondary text-xs" onclick="showCaseDetail('${c.id}')"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>
+            <button class="btn-secondary text-xs text-yellow-400" onclick="openEditCaseModal('${c.id}')"><i data-lucide="edit" class="w-3.5 h-3.5"></i></button>
+            <button class="btn-danger text-xs" onclick="deleteCase('${c.id}')"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('');
+      renderIcons();
+    }
+
+    function submitCase(e) {
+      e.preventDefault();
+      const newCase = {
+        id: 'c_' + Date.now(),
+        case_number: document.getElementById('cf-number').value.trim(),
+        case_name: document.getElementById('cf-name').value.trim(),
+        case_type: document.getElementById('cf-type').value,
+        case_date: document.getElementById('cf-date').value,
+        investigator: document.getElementById('cf-investigator').value,
+        case_status: 'مفتوحة',
+        priority: document.getElementById('cf-priority').value,
+        description: document.getElementById('cf-desc').value.trim()
+      };
+
+      cases.push(newCase);
+      saveData('cases', cases);
+      logAction('إضافة', 'القضايا', `إضافة قضية جديدة (#${newCase.case_number})`);
+      hideForm('case');
+      e.target.reset();
+      populateCaseSelects();
+      renderAll();
+    }
+
+    function openEditCaseModal(id) {
+      const c = cases.find(item => item.id === id);
+      if (!c) return;
+
+      const body = document.getElementById('editModalBody');
+      body.innerHTML = `
+        <form onsubmit="saveEditedCase(event, '${c.id}')" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">رقم القضية</label>
+            <input type="text" id="ecf-number" value="${c.case_number}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم القضية</label>
+            <input type="text" id="ecf-name" value="${c.case_name}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">نوع القضية</label>
+            <select id="ecf-type" class="form-input">
+              <option value="جنائية" ${c.case_type==='جنائية'?'selected':''}>جنائية</option>
+              <option value="مالية" ${c.case_type==='مالية'?'selected':''}>مالية</option>
+              <option value="إلكترونية" ${c.case_type==='إلكترونية'?'selected':''}>إلكترونية</option>
+              <option value="أخرى" ${c.case_type==='أخرى'?'selected':''}>أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">التاريخ</label>
+            <input type="date" id="ecf-date" value="${c.case_date}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">المحقق المسؤول</label>
+            <select id="ecf-investigator" class="form-input">
+              ${investigators.map(i => `<option value="${i.name}" ${c.investigator===i.name?'selected':''}>${i.name}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">الحالة</label>
+            <select id="ecf-status" class="form-input">
+              <option value="مفتوحة" ${c.case_status==='مفتوحة'?'selected':''}>مفتوحة</option>
+              <option value="قيد التحقيق" ${c.case_status==='قيد التحقيق'?'selected':''}>قيد التحقيق</option>
+              <option value="مكتملة" ${c.case_status==='مكتملة'?'selected':''}>مكتملة</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">الأولوية</label>
+            <select id="ecf-priority" class="form-input">
+              <option value="عالية" ${c.priority==='عالية'?'selected':''}>عالية</option>
+              <option value="متوسطة" ${c.priority==='متوسطة'?'selected':''}>متوسطة</option>
+              <option value="منخفضة" ${c.priority==='منخفضة'?'selected':''}>منخفضة</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">وصف القضية</label>
+            <textarea id="ecf-desc" class="form-input" rows="3">${c.description || ''}</textarea>
+          </div>
+          <div class="md:col-span-2 flex gap-2 mt-2">
+            <button type="submit" class="btn-primary">حفظ التغييرات</button>
+            <button type="button" onclick="closeEditModal()" class="btn-secondary">إلغاء</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('editModalTitle').textContent = 'تعديل بيانات القضية';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEditedCase(e, id) {
+      e.preventDefault();
+      const index = cases.findIndex(c => c.id === id);
+      if (index !== -1) {
+        const oldNumber = cases[index].case_number;
+        const newNumber = document.getElementById('ecf-number').value.trim();
+        if (oldNumber !== newNumber) {
+          evidenceList.forEach(x => { if (x.evidence_case === oldNumber) x.evidence_case = newNumber; });
+          statementsList.forEach(x => { if (x.statement_case === oldNumber) x.statement_case = newNumber; });
+          eventsList.forEach(x => { if (x.event_case === oldNumber) x.event_case = newNumber; });
+          saveData('evidence', evidenceList);
+          saveData('statements', statementsList);
+          saveData('events', eventsList);
+        }
+        cases[index] = {
+          ...cases[index],
+          case_number: document.getElementById('ecf-number').value.trim(),
+          case_name: document.getElementById('ecf-name').value.trim(),
+          case_type: document.getElementById('ecf-type').value,
+          case_date: document.getElementById('ecf-date').value,
+          investigator: document.getElementById('ecf-investigator').value,
+          case_status: document.getElementById('ecf-status').value,
+          priority: document.getElementById('ecf-priority').value,
+          description: document.getElementById('ecf-desc').value.trim()
+        };
+        saveData('cases', cases);
+        logAction('تعديل', 'القضايا', `تعديل بيانات القضية (#${cases[index].case_number})`);
+        closeEditModal();
+        populateCaseSelects();
+        renderAll();
+      }
+    }
+
+    function deleteCase(id) {
+      if (!confirm('هل أنت تأكد من رغبتك في حذف هذه القضية؟')) return;
+      const c = cases.find(item => item.id === id);
+      cases = cases.filter(item => item.id !== id);
+      saveData('cases', cases);
+      logAction('حذف', 'القضايا', `حذف القضية (#${c ? c.case_number : id})`);
+      populateCaseSelects();
+      renderAll();
+    }
+
+    let activeCaseId = null;
+    function showCaseDetail(id) {
+      activeCaseId = id;
+      const c = cases.find(item => item.id === id);
+      if (!c) return;
+
+      const relatedEvidence = evidenceList.filter(e => e.evidence_case === c.case_number);
+      const relatedStatements = statementsList.filter(s => s.statement_case === c.case_number);
+      const relatedEvents = eventsList.filter(ev => ev.event_case === c.case_number);
+      const relatedNotes = notesList.filter(n => n.case_id === id);
+
+      const html = `
+        <div class="border-b border-slate-700 pb-4 mb-4 flex justify-between items-start">
+          <div>
+            <h1 class="text-2xl font-bold text-blue-400 mb-1">${c.case_name}</h1>
+            <p class="text-xs text-slate-400">رقم المرجع: <span class="font-bold text-slate-200">#${c.case_number}</span> | تاريخ التسجيل: ${c.case_date}</p>
+          </div>
+          <div class="text-left space-y-1">
+            <span class="badge ${c.case_status==='مكتملة'?'bg-green-900 text-green-300':c.case_status==='قيد التحقيق'?'bg-yellow-900 text-yellow-300':'bg-blue-900 text-blue-300'}">${c.case_status}</span>
+            <span class="badge ${c.priority==='عالية'?'bg-red-900 text-red-300':'bg-gray-700 text-gray-300'} block">أولوية ${c.priority}</span>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-4 mb-6 text-xs">
+          <div class="bg-slate-800 p-3 rounded">
+            <span class="text-slate-400 block mb-1">نوع القضية</span>
+            <span class="font-bold text-slate-200">${c.case_type}</span>
+          </div>
+          <div class="bg-slate-800 p-3 rounded">
+            <span class="text-slate-400 block mb-1">المحقق المسؤول</span>
+            <span class="font-bold text-slate-200">${c.investigator}</span>
+          </div>
+          <div class="bg-slate-800 p-3 rounded">
+            <span class="text-slate-400 block mb-1">إجمالي أدلة/إفادات القضية</span>
+            <span class="font-bold text-slate-200">${relatedEvidence.length} دليل / ${relatedStatements.length} إفادة</span>
+          </div>
+        </div>
+
+        <div class="mb-6">
+          <h3 class="font-bold text-sm text-blue-400 mb-2 border-b border-slate-800 pb-1">الوصف التفصيلي للقضية</h3>
+          <p class="text-xs text-slate-300 leading-relaxed bg-slate-800/50 p-3 rounded">${c.description || 'لا يوجد وصف متاح.'}</p>
+        </div>
+
+        <!-- قائمة الأدلة -->
+        <div class="mb-6">
+          <h3 class="font-bold text-sm text-emerald-400 mb-2 border-b border-slate-800 pb-1">الأدلة والمرفقات المقترنة</h3>
+          ${relatedEvidence.length === 0 ? '<p class="text-xs text-slate-500">لا توجد أدلة مسجلة لهذه القضية.</p>' : `
+            <table class="text-xs">
+              <thead>
+                <tr>
+                  <th>رقم الدليل</th>
+                  <th>النوع</th>
+                  <th>الوصف</th>
+                  <th>الحارز / المستلم</th>
+                  <th>المكان</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${relatedEvidence.map(e => `
+                  <tr>
+                    <td class="font-bold text-emerald-400">${e.evidence_number}</td>
+                    <td>${e.evidence_type}</td>
+                    <td>${e.description}</td>
+                    <td>${e.receiver}</td>
+                    <td>${e.location || '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `}
+        </div>
+
+        <!-- قائمة الإفادات -->
+        <div class="mb-6">
+          <h3 class="font-bold text-sm text-purple-400 mb-2 border-b border-slate-800 pb-1">سجل الإفادات والشهادات</h3>
+          ${relatedStatements.length === 0 ? '<p class="text-xs text-slate-500">لا توجد إفادات مسجلة لهذه القضية.</p>' : `
+            <table class="text-xs">
+              <thead>
+                <tr>
+                  <th>الاسم</th>
+                  <th>التاريخ والوقت</th>
+                  <th>المكان</th>
+                  <th>نص الإفادة</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${relatedStatements.map(s => `
+                  <tr>
+                    <td class="font-bold text-purple-300">${s.person}</td>
+                    <td>${s.date}</td>
+                    <td>${s.location || '-'}</td>
+                    <td>${s.text}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `}
+        </div>
+
+        <!-- التسلسل الزمني -->
+        <div>
+          <h3 class="font-bold text-sm text-yellow-400 mb-2 border-b border-slate-800 pb-1">الخط الزمني الموثق للأحداث</h3>
+          ${relatedEvents.length === 0 ? '<p class="text-xs text-slate-500">لا توجد أحداث مسجلة للخط الزمني لهذه القضية.</p>' : `
+            <div class="space-y-2 mt-2">
+              ${relatedEvents.map(ev => `
+                <div class="timeline-item text-xs">
+                  <div class="flex justify-between font-bold text-slate-200">
+                    <span>${ev.title}</span>
+                    <span class="text-slate-400 font-normal">${ev.date}</span>
+                  </div>
+                  <p class="text-slate-400 mt-1">${ev.description}</p>
+                  ${ev.persons ? `<p class="text-blue-400 text-[10px] mt-0.5">الأشخاص المعنيين: ${ev.persons}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      document.getElementById('case-detail-content').innerHTML = html;
+      renderNotesList(relatedNotes);
+      navigate('case-detail');
+    }
+
+    function submitNote(e) {
+      e.preventDefault();
+      if (!activeCaseId) return;
+      const input = document.getElementById('note-input');
+      const val = input.value.trim();
+      if (!val) return;
+
+      const newNote = {
+        id: 'n_' + Date.now(),
+        case_id: activeCaseId,
+        user: currentUser.name,
+        text: val,
+        date: new Date().toLocaleString('ar-EG')
+      };
+
+      notesList.push(newNote);
+      saveData('notes', notesList);
+      logAction('إضافة', 'الملاحظات', `إضافة ملاحظة على القضية`);
+      input.value = '';
+
+      const currentNotes = notesList.filter(n => n.case_id === activeCaseId);
+      renderNotesList(currentNotes);
+    }
+
+    function renderNotesList(notes) {
+      const container = document.getElementById('case-notes-list');
+      if (notes.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500">لا توجد ملاحظات داخلية أضيفت بعد.</p>';
+        return;
+      }
+      container.innerHTML = notes.map(n => `
+        <div class="bg-slate-800/80 p-2.5 rounded border border-slate-700/50 flex justify-between items-start text-xs">
+          <div>
+            <div class="flex gap-2 items-center text-slate-400 text-[10px] mb-1">
+              <span class="font-bold text-blue-300">${n.user}</span>
+              <span>•</span>
+              <span>${n.date}</span>
+            </div>
+            <p class="text-slate-200">${n.text}</p>
+          </div>
+          <button onclick="deleteNote('${n.id}')" class="text-slate-500 hover:text-red-400"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+      `).join('');
+      renderIcons();
+    }
+
+    function deleteNote(id) {
+      notesList = notesList.filter(n => n.id !== id);
+      saveData('notes', notesList);
+      if (activeCaseId) {
+        renderNotesList(notesList.filter(n => n.case_id === activeCaseId));
+      }
+    }
+
+    function exportCasePDF() {
+      const c = cases.find(item => item.id === activeCaseId);
+      if (!c) return;
+
+      const evidence = evidenceList.filter(e => e.evidence_case === c.case_number);
+      const statements = statementsList.filter(s => s.statement_case === c.case_number);
+      const events = eventsList.filter(ev => ev.event_case === c.case_number)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+      const fmt = d => esc(String(d || '-').replace('T', ' '));
+      const table = (widths, heads, rows) => rows.length ? `
+        <table>
+          <colgroup>${widths.map(w => `<col style="width:${w}%">`).join('')}</colgroup>
+          <thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>` : '<p>لا توجد بيانات مسجلة.</p>';
+
+      let report = document.getElementById('print-report');
+      if (!report) {
+        report = document.createElement('div');
+        report.id = 'print-report';
+        document.body.appendChild(report);
+      }
+
+      report.innerHTML = `
+        <header>
+          <h1>تقرير تحقيق</h1>
+          <div>${esc(c.case_name)}</div>
+          <div>تاريخ إصدار التقرير: <bdi>${new Date().toLocaleDateString('en-GB')}</bdi></div>
+        </header>
+
+        <h2>أولاً: بيانات القضية</h2>
+        <table>
+          <colgroup><col style="width:20%"><col style="width:30%"><col style="width:20%"><col style="width:30%"></colgroup>
+          <tbody>
+            <tr><th>رقم القضية</th><td><bdi>${esc(c.case_number)}</bdi></td><th>تاريخ التسجيل</th><td><bdi>${esc(c.case_date)}</bdi></td></tr>
+            <tr><th>نوع القضية</th><td>${esc(c.case_type)}</td><th>المحقق المسؤول</th><td>${esc(c.investigator)}</td></tr>
+            <tr><th>الحالة</th><td>${esc(c.case_status)}</td><th>الأولوية</th><td>${esc(c.priority)}</td></tr>
+          </tbody>
+        </table>
+
+        <h2>ثانياً: وصف القضية</h2>
+        <div class="text-block">${esc(c.description || 'لا يوجد وصف.')}</div>
+
+        <h2>ثالثاً: الأدلة والمرفقات</h2>
+        ${table([17, 13, 36, 18, 16], ['رقم الدليل', 'النوع', 'الوصف', 'المستلم', 'مكان الحفظ'],
+          evidence.map(e => [`<bdi>${esc(e.evidence_number)}</bdi>`, esc(e.evidence_type), esc(e.description), esc(e.receiver), esc(e.location || '-')]))}
+
+        <h2>رابعاً: الإفادات والشهود</h2>
+        ${statements.map(s => `
+          <div class="statement">
+            <div class="statement-head">${esc(s.person)} | التاريخ: <bdi>${fmt(s.date)}</bdi> | المكان: ${esc(s.location || '-')}</div>
+            <div class="text-block">${esc(s.text)}</div>
+          </div>`).join('') || '<p>لا توجد إفادات مسجلة.</p>'}
+
+        <h2>خامساً: الخط الزمني</h2>
+        ${table([22, 22, 36, 20], ['التاريخ والوقت', 'الحدث', 'التفاصيل', 'الأشخاص'],
+          events.map(ev => [`<bdi>${fmt(ev.date)}</bdi>`, esc(ev.title), esc(ev.description), esc(ev.persons || '-')]))}
+
+        <div class="signatures">
+          <div>المحقق المسؤول<br>${esc(c.investigator)}<br><br>التوقيع: ....................</div>
+          <div>مصادقة المدير<br><br><br>التوقيع: ....................</div>
+        </div>
+      `;
+
+      const oldTitle = document.title;
+      document.title = `تقرير_تحقيق_${c.case_number}`;
+      document.body.classList.add('printing-report');
+      window.addEventListener('afterprint', () => {
+        document.title = oldTitle;
+        document.body.classList.remove('printing-report');
+      }, { once: true });
+      window.print();
+    }
+
+    // --- إدارة الأدلة ---
+    function renderEvidence() {
+      if (!renderCasePicker('evidence')) return;
+      const visibleEvidence = itemsOfSelectedCase('evidence');
+      const tbody = document.getElementById('evidence-tbody');
+      tbody.innerHTML = visibleEvidence.map(e => `
+        <tr>
+          <td class="font-bold text-emerald-400">#${e.evidence_number}</td>
+          <td><span class="badge bg-slate-800">${e.evidence_type}</span></td>
+          <td>${e.description}</td>
+          <td>${e.date}</td>
+          <td class="text-blue-400">#${e.evidence_case}</td>
+          <td>${e.file_data ? `<a href="${e.file_data}" target="_blank" class="text-xs text-blue-400 underline hover:text-blue-300">عرض المرفق</a>` : '<span class="text-slate-500 text-xs">لا يوجد</span>'}</td>
+          <td class="flex gap-1">
+            <button class="btn-secondary text-xs text-yellow-400" onclick="openEditEvidenceModal('${e.id}')"><i data-lucide="edit" class="w-3.5 h-3.5"></i></button>
+            <button class="btn-danger text-xs" onclick="deleteEvidence('${e.id}')"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="text-slate-500 text-xs">لا توجد أدلة لهذه القضية.</td></tr>';
+      renderIcons();
+    }
+
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          tempFileData = event.target.result;
+          document.getElementById('ef-file-preview').textContent = `تم تحميل: ${file.name}`;
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function submitEvidence(e) {
+      e.preventDefault();
+      const newEv = {
+        id: 'e_' + Date.now(),
+        evidence_number: document.getElementById('ef-number').value.trim(),
+        evidence_type: document.getElementById('ef-type').value,
+        evidence_case: document.getElementById('ef-case').value.trim(),
+        date: document.getElementById('ef-date').value,
+        receiver: document.getElementById('ef-receiver').value.trim(),
+        location: document.getElementById('ef-location').value.trim(),
+        description: document.getElementById('ef-desc').value.trim(),
+        file_data: tempFileData
+      };
+
+      evidenceList.push(newEv);
+      saveData('evidence', evidenceList);
+      logAction('إضافة', 'الأدلة', `تسجيل دليل جديد (#${newEv.evidence_number})`);
+      tempFileData = null;
+      document.getElementById('ef-file-preview').textContent = '';
+      hideForm('evidence');
+      e.target.reset();
+      renderAll();
+    }
+
+    function openEditEvidenceModal(id) {
+      const e = evidenceList.find(item => item.id === id);
+      if (!e) return;
+
+      const body = document.getElementById('editModalBody');
+      body.innerHTML = `
+        <form onsubmit="saveEditedEvidence(event, '${e.id}')" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">رقم الدليل</label>
+            <input type="text" id="eef-number" value="${e.evidence_number}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">النوع</label>
+            <select id="eef-type" class="form-input">
+              <option value="مادي" ${e.evidence_type==='مادي'?'selected':''}>مادي</option>
+              <option value="رقمي" ${e.evidence_type==='رقمي'?'selected':''}>رقمي / إلكتروني</option>
+              <option value="مستند" ${e.evidence_type==='مستند'?'selected':''}>مستند / وثيقة</option>
+              <option value="صور / فيديو" ${e.evidence_type==='صور / فيديو'?'selected':''}>صور / فيديو</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">رقم القضية المرتبطة</label>
+            <input type="text" id="eef-case" value="${e.evidence_case}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">التاريخ</label>
+            <input type="date" id="eef-date" value="${e.date}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">المستلم / الحارز</label>
+            <input type="text" id="eef-receiver" value="${e.receiver}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">مكان الحفظ</label>
+            <input type="text" id="eef-location" value="${e.location || ''}" class="form-input">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">الوصف</label>
+            <textarea id="eef-desc" class="form-input" rows="3" required>${e.description}</textarea>
+          </div>
+          <div class="md:col-span-2 flex gap-2 mt-2">
+            <button type="submit" class="btn-primary">حفظ التغييرات</button>
+            <button type="button" onclick="closeEditModal()" class="btn-secondary">إلغاء</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('editModalTitle').textContent = 'تعديل بيانات الدليل';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEditedEvidence(evt, id) {
+      evt.preventDefault();
+      const index = evidenceList.findIndex(e => e.id === id);
+      if (index !== -1) {
+        evidenceList[index] = {
+          ...evidenceList[index],
+          evidence_number: document.getElementById('eef-number').value.trim(),
+          evidence_type: document.getElementById('eef-type').value,
+          evidence_case: document.getElementById('eef-case').value.trim(),
+          date: document.getElementById('eef-date').value,
+          receiver: document.getElementById('eef-receiver').value.trim(),
+          location: document.getElementById('eef-location').value.trim(),
+          description: document.getElementById('eef-desc').value.trim()
+        };
+        saveData('evidence', evidenceList);
+        logAction('تعديل', 'الأدلة', `تعديل الدليل (#${evidenceList[index].evidence_number})`);
+        closeEditModal();
+        renderAll();
+      }
+    }
+
+    function deleteEvidence(id) {
+      if (!confirm('هل أنت تأكد من حذف هذا الدليل؟')) return;
+      const e = evidenceList.find(item => item.id === id);
+      evidenceList = evidenceList.filter(item => item.id !== id);
+      saveData('evidence', evidenceList);
+      logAction('حذف', 'الأدلة', `حذف الدليل (#${e ? e.evidence_number : id})`);
+      renderAll();
+    }
+
+    // --- إدارة الإفادات ---
+    function renderStatements() {
+      if (!renderCasePicker('statements')) return;
+      const visibleStatements = itemsOfSelectedCase('statements');
+      const tbody = document.getElementById('statements-tbody');
+      tbody.innerHTML = visibleStatements.map(s => `
+        <tr>
+          <td class="font-bold text-purple-300">${s.person}</td>
+          <td>${s.date}</td>
+          <td>${s.location || '-'}</td>
+          <td class="text-blue-400">#${s.statement_case}</td>
+          <td class="max-w-xs truncate" title="${s.text}">${s.text}</td>
+          <td class="flex gap-1">
+            <button class="btn-secondary text-xs text-yellow-400" onclick="openEditStatementModal('${s.id}')"><i data-lucide="edit" class="w-3.5 h-3.5"></i></button>
+            <button class="btn-danger text-xs" onclick="deleteStatement('${s.id}')"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" class="text-slate-500 text-xs">لا توجد إفادات لهذه القضية.</td></tr>';
+      renderIcons();
+    }
+
+    function submitStatement(e) {
+      e.preventDefault();
+      const newStmt = {
+        id: 's_' + Date.now(),
+        person: document.getElementById('sf-person').value.trim(),
+        date: document.getElementById('sf-date').value,
+        statement_case: document.getElementById('sf-case').value.trim(),
+        location: document.getElementById('sf-location').value.trim(),
+        text: document.getElementById('sf-text').value.trim()
+      };
+
+      statementsList.push(newStmt);
+      saveData('statements', statementsList);
+      logAction('إضافة', 'الإفادات', `إضافة إفادة جديدة لـ (${newStmt.person})`);
+      hideForm('statement');
+      e.target.reset();
+      renderAll();
+    }
+
+    function openEditStatementModal(id) {
+      const s = statementsList.find(item => item.id === id);
+      if (!s) return;
+
+      const body = document.getElementById('editModalBody');
+      body.innerHTML = `
+        <form onsubmit="saveEditedStatement(event, '${s.id}')" class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">اسم الشخص</label>
+            <input type="text" id="esf-person" value="${s.person}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">التاريخ والوقت</label>
+            <input type="datetime-local" id="esf-date" value="${s.date}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">رقم القضية المرتبطة</label>
+            <input type="text" id="esf-case" value="${s.statement_case}" class="form-input" required>
+          </div>
+          <div>
+            <label class="block text-xs mb-1 text-slate-300">مكان أخذ الإفادة</label>
+            <input type="text" id="esf-location" value="${s.location || ''}" class="form-input">
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs mb-1 text-slate-300">نص الإفادة الكامل</label>
+            <textarea id="esf-text" class="form-input" rows="4" required>${s.text}</textarea>
+          </div>
+          <div class="md:col-span-2 flex gap-2 mt-2">
+            <button type="submit" class="btn-primary">حفظ التغييرات</button>
+            <button type="button" onclick="closeEditModal()" class="btn-secondary">إلغاء</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('editModalTitle').textContent = 'تعديل بيانات الإفادة';
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+
+    function saveEditedStatement(evt, id) {
+      evt.preventDefault();
+      const index = statementsList.findIndex(s => s.id === id);
+      if (index !== -1) {
+        statementsList[index] = {
+          ...statementsList[index],
+          person: document.getElementById('esf-person').value.trim(),
+          date: document.getElementById('esf-date').value,
+          statement_case: document.getElementById('esf-case').value.trim(),
+          location: document.getElementById('esf-location').value.trim(),
+          text: document.getElementById('esf-text').value.trim()
+        };
+        saveData('statements', statementsList);
+        logAction('تعديل', 'الإفادات', `تعديل إفادة (${statementsList[index].person})`);
+        closeEditModal();
+        renderAll();
+      }
+    }
+
+    function deleteStatement(id) {
+      if (!confirm('هل أنت تأكد من حذف هذه الإفادة؟')) return;
+      const s = statementsList.find(item => item.id === id);
+      statementsList = statementsList.filter(item => item.id !== id);
+      saveData('statements', statementsList);
+      logAction('حذف', 'الإفادات', `حذف إفادة (${s ? s.person : id})`);
+      renderAll();
+    }
+
+    // --- الخط الزمني ---
+    function renderTimeline() {
+      if (!renderCasePicker('timeline')) return;
+      const visibleEvents = itemsOfSelectedCase('timeline').sort((a, b) => new Date(a.date) - new Date(b.date));
+      const container = document.getElementById('timeline-container');
+      if (visibleEvents.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-500">لا توجد أحداث زمنية مسجلة لعرضها.</p>';
+        return;
+      }
+
+      container.innerHTML = visibleEvents.map(ev => `
+        <div class="timeline-item">
+          <div class="flex justify-between items-start">
+            <h4 class="font-bold text-sm text-white">${ev.title} <span class="text-xs font-normal text-blue-400">(قضية #${ev.event_case})</span></h4>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400">${ev.date}</span>
+              <button onclick="deleteEvent('${ev.id}')" class="text-slate-500 hover:text-red-400"><i data-lucide="trash" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-300 mt-1">${ev.description}</p>
+          ${ev.persons ? `<p class="text-xs text-purple-300 mt-1">الأشخاص المرتبطين: ${ev.persons}</p>` : ''}
+        </div>
+      `).join('');
+      renderIcons();
+    }
+
+    function submitEvent(e) {
+      e.preventDefault();
+      const newEvt = {
+        id: 'ev_' + Date.now(),
+        title: document.getElementById('evf-title').value.trim(),
+        date: document.getElementById('evf-date').value,
+        event_case: document.getElementById('evf-case').value.trim(),
+        persons: document.getElementById('evf-persons').value.trim(),
+        description: document.getElementById('evf-desc').value.trim()
+      };
+
+      eventsList.push(newEvt);
+      saveData('events', eventsList);
+      logAction('إضافة', 'الخط الزمني', `إضافة حدث (${newEvt.title})`);
+      hideForm('event');
+      e.target.reset();
+      renderAll();
+    }
+
+    function deleteEvent(id) {
+      if (!confirm('هل أنت تأكد من حذف هذا الحدث؟')) return;
+      eventsList = eventsList.filter(item => item.id !== id);
+      saveData('events', eventsList);
+      logAction('حذف', 'الخط الزمني', `حذف حدث من الخط الزمني`);
+      renderAll();
+    }
+
+    // --- سجل العمليات ---
+    function renderLogs() {
+      const tbody = document.getElementById('logs-tbody');
+      if (logsList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-slate-500 text-xs">سجل العمليات فارغ حالياً.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = logsList.map(l => `
+        <tr>
+          <td class="text-slate-400">${l.date}</td>
+          <td class="font-bold text-blue-300">${l.user}</td>
+          <td><span class="badge ${l.action==='حذف'?'bg-red-900 text-red-300':l.action==='تعديل'?'bg-yellow-900 text-yellow-300':'bg-emerald-900 text-emerald-300'}">${l.action}</span></td>
+          <td><span class="badge bg-slate-800">${l.module}</span></td>
+          <td class="text-slate-300">${l.details}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearLogs() {
+      if (currentUser && currentUser.role !== 'admin') {
+        alert('مسح سجل العمليات متاح لمدير النظام فقط.');
+        return;
+      }
+      if (!confirm('هل أنت تأكد من مسح جميع السجلات؟')) return;
+      logsList = [];
+      saveData('logs', logsList);
+      renderLogs();
+    }
+
+    // --- المحلل الذكي AI ---
+    function populateAICaseSelect() {
+      const select = document.getElementById('ai-case-select');
+      const filteredCases = getFilteredCases();
+      select.innerHTML = '<option value="">-- اختر قضية --</option>' + 
+        filteredCases.map(c => `<option value="${c.id}">${c.case_name} (#${c.case_number})</option>`).join('');
+    }
+
+    async function runAIAnalysis(mode) {
+      const caseId = document.getElementById('ai-case-select').value;
+      if (!caseId) {
+        alert('يرجى اختيار قضية أولاً للتحليل.');
+        return;
+      }
+
+      const c = cases.find(item => item.id === caseId);
+      const relatedEvidence = evidenceList.filter(e => e.evidence_case === c.case_number);
+      const relatedStatements = statementsList.filter(s => s.statement_case === c.case_number);
+
+      const outputContainer = document.getElementById('ai-output-container');
+      const questionsDiv = document.getElementById('ai-questions');
+      const discrepanciesDiv = document.getElementById('ai-discrepancies');
+      const hypothesesDiv = document.getElementById('ai-hypotheses');
+
+      outputContainer.classList.remove('hidden');
+
+      if (mode === 'local') {
+        questionsDiv.innerHTML = `
+          <p>• ما هو التفصيل الدقيق لتواجد المشتبه به في توقيت وقوع الحدث؟</p>
+          <p>• هل توجد علاقة سابقة بين الشهود والأطراف الرئيسية في القضية؟</p>
+          <p>• ما هي المسارات الممكنة لوصول الدليل (${relatedEvidence[0]?.evidence_number || 'الرئيسي'}) إلى موقع الضبط؟</p>
+        `;
+
+        discrepanciesDiv.innerHTML = `
+          <p>• عدد الأدلة المسجلة: <strong>${relatedEvidence.length}</strong> | عدد الإفادات: <strong>${relatedStatements.length}</strong>.</p>
+          ${relatedStatements.length < 2 ? '<p>• <span class="text-yellow-400">تنبيه:</span> عدد الإفادات قليل بالنسبة لقضية ذات أولوية (' + c.priority + '). يوصى بأخذ المزيد من أقوال الشهود.</p>' : '<p>• لا توجد تناقضات تاريخية واضحة من التحليل المحلي المبدئي.</p>'}
+        `;
+
+        hypothesesDiv.innerHTML = `
+          <p>• <strong>الفرضية A:</strong> وقوع الحادثة نتيجة دوافع شخصية بناءً على ملابسات نوع القضية (${c.case_type}).</p>
+          <p>• <strong>الفرضية B:</strong> وجود أطراف ثانوية ساعدت في طمس بعض الأدلة الميدانية.</p>
+        `;
+        
+        logAction('تحليل AI', 'المحقق الذكي', `إجراء تحليل محلي لقضية (#${c.case_number})`);
+      } else {
+        const apiKey = document.getElementById('ai-api-key').value.trim();
+        if (!apiKey) {
+          alert('يرجى إدخال مفتاح Gemini API لاستخدام التحليل العميق.');
+          return;
+        }
+
+        questionsDiv.innerHTML = '<p class="text-blue-400">جاري التواصل مع الذكاء الاصطناعي لتوليد التحليل العميق...</p>';
+        discrepanciesDiv.innerHTML = '<p class="text-blue-400">جاري تحليل التناقضات...</p>';
+        hypothesesDiv.innerHTML = '<p class="text-blue-400">جاري بناء الفرضيات...</p>';
+
+        const promptText = `أنت محقق جنائي خبير. قم بتحليل بيانات القضية التالية واستخرج:
+1- الأسئلة الاستجوابية الموجهة للمتهم والشهود.
+2- التناقضات أو نقاط الشبهة.
+3- الفرضيات التحقيقية المقترحة.
+
+تفاصيل القضية:
+- الاسم: ${c.case_name} (#${c.case_number})
+- النوع: ${c.case_type} | الأولوية: ${c.priority}
+- الوصف: ${c.description}
+- الأدلة: ${JSON.stringify(relatedEvidence)}
+- الإفادات: ${JSON.stringify(relatedStatements)}
+
+قم بالرد بصيغة JSON تحتوي على المفاتيح التالية فقط: "questions" (مصفوفة نصوص)، "discrepancies" (مصفوفة نصوص)، "hypotheses" (مصفوفة نصوص).`;
+
+        try {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${apiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }]
+            })
+          });
+
+          const data = await response.json();
+          const responseText = data.candidates[0].content.parts[0].text;
+          
+          const cleanedText = responseText.replace(/```json|```/g, '').trim();
+          const resultJson = JSON.parse(cleanedText);
+
+          questionsDiv.innerHTML = resultJson.questions.map(q => `<p>• ${q}</p>`).join('');
+          discrepanciesDiv.innerHTML = resultJson.discrepancies.map(d => `<p>• ${d}</p>`).join('');
+          hypothesesDiv.innerHTML = resultJson.hypotheses.map(h => `<p>• ${h}</p>`).join('');
+
+          logAction('تحليل AI', 'المحقق الذكي', `إجراء تحليل Gemini API لقضية (#${c.case_number})`);
+        } catch (err) {
+          questionsDiv.innerHTML = '<p class="text-red-400">حدث خطأ أثناء إجراء التحليل الذكي. تأكد من صحة API Key للخدمة.</p>';
+          discrepanciesDiv.innerHTML = '-';
+          hypothesesDiv.innerHTML = '-';
+        }
+      }
+    }
+
+    // --- التحديث الشامل للواجهة ---
+    function renderAll() {
+      renderDashboard();
+      renderCases();
+      renderEvidence();
+      renderStatements();
+      renderTimeline();
+    }
+
+    // تشغيل النظام عند التحميل Initial Launch
+    window.addEventListener('DOMContentLoaded', () => {
+      checkSession();
+    });
+  </script>
+</body>
+</html>
